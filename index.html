@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>灯油管理アプリ - Kerosene Tank Manager</title>
+  <style>
+    :root {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-header-normal: #1e293b;
+      --bg-header-alert: #ea580c;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ステータスヘッダー */
+    .status-header {
+      background-color: var(--bg-header-normal);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.3s ease;
+    }
+
+    .status-header.is-alert {
+      background-color: var(--bg-header-alert);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .app-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .max-setting {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .max-setting input {
+      width: 72px;
+      padding: 4px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: right;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .status-box {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+
+    .status-label {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-bottom: 4px;
+    }
+
+    .status-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .status-sub {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .alert-banner {
+      display: none;
+      margin-top: 16px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .status-header.is-alert .alert-banner {
+      display: block;
+    }
+
+    /* 入力カードエリア */
+    .forms-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .forms-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-color);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-group input {
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      background: #fff;
+      width: 100%;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .preview-duration {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-emerald {
+      background-color: var(--emerald);
+      color: #ffffff;
+      width: 100%;
+    }
+
+    .btn-emerald:hover {
+      background-color: var(--emerald-hover);
+    }
+
+    .btn-outline {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-outline:hover {
+      background-color: #f8fafc;
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-danger-outline:hover {
+      background-color: #fef2f2;
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    /* テーブルエリア */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      min-width: 640px;
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.row-refill {
+      background-color: var(--emerald-bg);
+      color: #065f46;
+      font-weight: 700;
+    }
+
+    tr.row-refill td {
+      border-top: 1px solid var(--emerald-border);
+      border-bottom: 1px solid var(--emerald-border);
+    }
+
+    tr.row-over-max td.col-cum {
+      color: var(--bg-header-alert);
+      font-weight: 800;
+    }
+
+    .badge-refill {
+      display: inline-block;
+      background: var(--emerald);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    .badge-overnight {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 600;
+    }
+
+    .num-cell {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .action-cell {
+      white-space: nowrap;
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .modal-body {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー（最新給油日 & のべ使用時間 & MAX超過アラート） -->
+    <header id="statusHeader" class="status-header">
+      <div class="header-top">
+        <div class="app-title">
+          <span>🔥 灯油管理アプリ</span>
+        </div>
+        <div class="max-setting">
+          <label for="maxHoursInput">MAX目安:</label>
+          <input type="number" id="maxHoursInput" min="1" step="0.5" value="60" />
+          <span>時間</span>
+        </div>
+      </div>
+
+      <div class="status-grid">
+        <div class="status-box">
+          <div class="status-label">最新の灯油投入日</div>
+          <div id="latestRefillDate" class="status-value">未登録</div>
+          <div id="latestRefillMemo" class="status-sub">給油記録を登録するとカウント開始</div>
+        </div>
+        <div class="status-box">
+          <div class="status-label">現在ののべ使用時間</div>
+          <div id="currentTotalHours" class="status-value">0.0 時間</div>
+          <div id="currentTotalSub" class="status-sub">0時間0分 / 残り目安 60.0時間</div>
+        </div>
+      </div>
+
+      <div id="alertBanner" class="alert-banner">
+        ⚠️ のべ使用時間が設定したMAX時間（<span id="alertMaxVal">60</span>時間）を超過しました！灯油の残量を確認してください。
+      </div>
+    </header>
+
+    <!-- 入力フォームエリア -->
+    <section class="forms-grid">
+      <!-- 毎日の使用時間登録 -->
+      <div class="card">
+        <div class="card-title">
+          <span>📝 使用時間の登録</span>
+        </div>
+        <form id="usageForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="usageDate">日付</label>
+              <input type="date" id="usageDate" required />
+            </div>
+            <div class="form-group">
+              <label for="startTime">点火時刻</label>
+              <input type="time" id="startTime" required />
+            </div>
+            <div class="form-group">
+              <label for="endTime">消火時刻</label>
+              <input type="time" id="endTime" required />
+            </div>
+          </div>
+          <div class="preview-bar">
+            <span>今回の使用時間（自動計算）:</span>
+            <span id="durationPreview" class="preview-duration">--</span>
+          </div>
+          <button type="submit" class="btn btn-primary">使用記録を追加する</button>
+        </form>
+      </div>
+
+      <!-- 灯油投入（リセット）登録 -->
+      <div class="card">
+        <div class="card-title">
+          <span>⛽ 灯油をタンクに入れた</span>
+        </div>
+        <form id="refillForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="refillDate">給油日</label>
+              <input type="date" id="refillDate" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="refillMemo">メモ（任意）</label>
+              <input type="text" id="refillMemo" placeholder="例: 18Lポリタンク満タン" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald">給油を登録（のべ時間0にリセット）</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 明細履歴テーブル -->
+    <section class="card">
+      <div class="table-toolbar">
+        <div class="card-title" style="margin-bottom: 0;">
+          <span>📋 使用・給油履歴明細</span>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="loadSampleBtn" class="btn btn-outline">サンプル読込</button>
+          <button type="button" id="exportCsvBtn" class="btn btn-outline">CSV出力</button>
+          <button type="button" id="clearAllBtn" class="btn btn-danger-outline">データ全消去</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>種別 / メモ</th>
+              <th>点火時刻</th>
+              <th>消火時刻</th>
+              <th>使用時間</th>
+              <th>のべ使用時間</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 編集モーダル -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title" id="editModalTitle">記録の編集</div>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="editType" />
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="editDate">日付</label>
+          <input type="date" id="editDate" required />
+        </div>
+        <div id="editUsageFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editStartTime">点火時刻</label>
+              <input type="time" id="editStartTime" />
+            </div>
+            <div class="form-group">
+              <label for="editEndTime">消火時刻</label>
+              <input type="time" id="editEndTime" />
+            </div>
+          </div>
+        </div>
+        <div id="editRefillFields" style="display: none; margin-bottom: 12px;">
+          <div class="form-group">
+            <label for="editMemo">メモ</label>
+            <input type="text" id="editMemo" placeholder="例: 18L給油" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn btn-outline">キャンセル</button>
+          <button type="submit" class="btn btn-primary" style="width: auto;">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 確認モーダル（削除・全消去用） -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title" id="confirmTitle">確認</div>
+      <div class="modal-body" id="confirmMessage">本当に実行しますか？</div>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="btn btn-outline">キャンセル</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-primary" style="width: auto; background-color: var(--danger);">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY_RECORDS = "kerosene_manager_records_v1";
+      const STORAGE_KEY_MAX = "kerosene_manager_max_hours_v1";
+
+      let records = [];
+      let maxHours = 60;
+      let pendingConfirmCallback = null;
+
+      // DOM要素
+      const statusHeader = document.getElementById("statusHeader");
+      const maxHoursInput = document.getElementById("maxHoursInput");
+      const latestRefillDateEl = document.getElementById("latestRefillDate");
+      const latestRefillMemoEl = document.getElementById("latestRefillMemo");
+      const currentTotalHoursEl = document.getElementById("currentTotalHours");
+      const currentTotalSubEl = document.getElementById("currentTotalSub");
+      const alertMaxValEl = document.getElementById("alertMaxVal");
+
+      const usageForm = document.getElementById("usageForm");
+      const usageDateInput = document.getElementById("usageDate");
+      const startTimeInput = document.getElementById("startTime");
+      const endTimeInput = document.getElementById("endTime");
+      const durationPreviewEl = document.getElementById("durationPreview");
+
+      const refillForm = document.getElementById("refillForm");
+      const refillDateInput = document.getElementById("refillDate");
+      const refillMemoInput = document.getElementById("refillMemo");
+
+      const recordsTbody = document.getElementById("recordsTbody");
+      const loadSampleBtn = document.getElementById("loadSampleBtn");
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+
+      const editModal = document.getElementById("editModal");
+      const editForm = document.getElementById("editForm");
+      const editIdInput = document.getElementById("editId");
+      const editTypeInput = document.getElementById("editType");
+      const editModalTitle = document.getElementById("editModalTitle");
+      const editDateInput = document.getElementById("editDate");
+      const editUsageFields = document.getElementById("editUsageFields");
+      const editStartTimeInput = document.getElementById("editStartTime");
+      const editEndTimeInput = document.getElementById("editEndTime");
+      const editRefillFields = document.getElementById("editRefillFields");
+      const editMemoInput = document.getElementById("editMemo");
+      const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+      const confirmModal = document.getElementById("confirmModal");
+      const confirmTitleEl = document.getElementById("confirmTitle");
+      const confirmMessageEl = document.getElementById("confirmMessage");
+      const confirmCancelBtn = document.getElementById("confirmCancelBtn");
+      const confirmOkBtn = document.getElementById("confirmOkBtn");
+
+      const toastEl = document.getElementById("toast");
+
+      // ユーティリティ関数
+      function getTodayString() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2600);
+      }
+
+      function openConfirm(title, message, onOk) {
+        confirmTitleEl.textContent = title;
+        confirmMessageEl.textContent = message;
+        pendingConfirmCallback = onOk;
+        confirmModal.classList.add("open");
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.remove("open");
+        pendingConfirmCallback = null;
+      }
+
+      // 時間計算（日またぎ自動対応）
+      function calculateMinutes(startStr, endStr) {
+        if (!startStr || !endStr) return null;
+        const [sh, sm] = startStr.split(":").map(Number);
+        const [eh, em] = endStr.split(":").map(Number);
+        if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return null;
+
+        const startTotal = sh * 60 + sm;
+        const endTotal = eh * 60 + em;
+        let diff = endTotal - startTotal;
+        let overnight = false;
+
+        if (diff < 0) {
+          diff += 24 * 60;
+          overnight = true;
+        }
+        return { minutes: diff, overnight };
+      }
+
+      function formatHoursDecimal(minutes) {
+        return (minutes / 60).toFixed(2);
+      }
+
+      function formatHoursAndMinutes(minutes) {
+        const h = Math.floor(minutes / 60);
+        const m = Math.round(minutes % 60);
+        return `${h}時間${m}分`;
+      }
+
+      // データの保存と読み込み
+      function saveData() {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+        localStorage.setItem(STORAGE_KEY_MAX, String(maxHours));
+      }
+
+      function loadData() {
+        const savedMax = localStorage.getItem(STORAGE_KEY_MAX);
+        if (savedMax !== null && !isNaN(parseFloat(savedMax)) && parseFloat(savedMax) > 0) {
+          maxHours = parseFloat(savedMax);
+        } else {
+          maxHours = 60;
+        }
+        maxHoursInput.value = maxHours;
+
+        const savedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (savedRecords) {
+          try {
+            const parsed = JSON.parse(savedRecords);
+            records = Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            records = [];
+          }
+        } else {
+          records = [];
+        }
+      }
+
+      // 時系列ソートと累計再計算
+      function computeTimeline() {
+        // 日付昇順、同日の場合は給油(refill)を先、次に点火時刻昇順、最後に作成順
+        const sorted = [...records].sort((a, b) => {
+          if (a.date !== b.date) {
+            return a.date.localeCompare(b.date);
+          }
+          if (a.type !== b.type) {
+            return a.type === "refill" ? -1 : 1;
+          }
+          if (a.type === "usage" && b.type === "usage") {
+            if (a.startTime !== b.startTime) {
+              return a.startTime.localeCompare(b.startTime);
+            }
+          }
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+
+        let cumulativeMinutes = 0;
+        let latestRefill = null;
+
+        const computed = sorted.map((item) => {
+          if (item.type === "refill") {
+            cumulativeMinutes = 0;
+            latestRefill = item;
+            return {
+              ...item,
+              durationMinutes: 0,
+              overnight: false,
+              cumulativeMinutes: 0
+            };
+          } else {
+            const calc = calculateMinutes(item.startTime, item.endTime);
+            const mins = calc ? calc.minutes : 0;
+            const overnight = calc ? calc.overnight : false;
+            cumulativeMinutes += mins;
+            return {
+              ...item,
+              durationMinutes: mins,
+              overnight,
+              cumulativeMinutes
+            };
+          }
+        });
+
+        return {
+          items: computed,
+          currentCumulativeMinutes: cumulativeMinutes,
+          latestRefill
+        };
+      }
+
+      // 画面描画
+      function render() {
+        const { items, currentCumulativeMinutes, latestRefill } = computeTimeline();
+        const currentHours = currentCumulativeMinutes / 60;
+        const isOverMax = currentHours > maxHours;
+
+        // ヘッダー更新
+        if (latestRefill) {
+          latestRefillDateEl.textContent = latestRefill.date.replace(/-/g, "/");
+          latestRefillMemoEl.textContent = latestRefill.memo ? `メモ: ${latestRefill.memo}` : "給油済み（カウント中）";
+        } else {
+          latestRefillDateEl.textContent = "未登録";
+          latestRefillMemoEl.textContent = "給油記録を登録すると基準日が設定されます";
+        }
+
+        currentTotalHoursEl.textContent = `${currentHours.toFixed(1)} 時間`;
+        const remaining = maxHours - currentHours;
+        const remainingText = remaining >= 0
+          ? `残り目安 ${remaining.toFixed(1)}時間`
+          : `MAXを ${Math.abs(remaining).toFixed(1)}時間超過`;
+        currentTotalSubEl.textContent = `${formatHoursAndMinutes(currentCumulativeMinutes)} / ${remainingText}`;
+        alertMaxValEl.textContent = maxHours;
+
+        if (isOverMax) {
+          statusHeader.classList.add("is-alert");
+        } else {
+          statusHeader.classList.remove("is-alert");
+        }
+
+        // テーブル描画（新しい履歴が上に来るように逆順表示）
+        recordsTbody.innerHTML = "";
+        if (items.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="7" class="empty-state">履歴データはありません。上のフォームから「灯油を入れた」または「使用時間」を登録してください。</td>`;
+          recordsTbody.appendChild(tr);
+          return;
+        }
+
+        const displayItems = [...items].reverse();
+        displayItems.forEach((item) => {
+          const tr = document.createElement("tr");
+          if (item.type === "refill") {
+            tr.className = "row-refill";
+            tr.innerHTML = `
+              <td>${item.date.replace(/-/g, "/")}</td>
+              <td colspan="3">
+                <span class="badge-refill">⛽ 灯油投入（リセット）</span>
+                <span>${escapeHtml(item.memo || "")}</span>
+              </td>
+              <td class="num-cell">-</td>
+              <td class="num-cell">0.00 時間</td>
+              <td>
+                <div class="action-cell">
+                  <button type="button" class="btn btn-outline btn-sm" data-action="edit" data-id="${item.id}">編集</button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${item.id}">削除</button>
+                </div>
+              </td>
+            `;
+          } else {
+            const cumHours = item.cumulativeMinutes / 60;
+            if (cumHours > maxHours) {
+              tr.className = "row-over-max";
+            }
+            const overnightBadge = item.overnight ? `<span class="badge-overnight">翌朝</span>` : "";
+            tr.innerHTML = `
+              <td>${item.date.replace(/-/g, "/")}</td>
+              <td>ストーブ使用</td>
+              <td class="num-cell">${item.startTime}</td>
+              <td class="num-cell">${item.endTime}${overnightBadge}</td>
+              <td class="num-cell">${formatHoursDecimal(item.durationMinutes)} 時間 <span style="color:var(--text-muted);font-weight:400;font-size:0.8rem;">(${formatHoursAndMinutes(item.durationMinutes)})</span></td>
+              <td class="num-cell col-cum">${cumHours.toFixed(2)} 時間</td>
+              <td>
+                <div class="action-cell">
+                  <button type="button" class="btn btn-outline btn-sm" data-action="edit" data-id="${item.id}">編集</button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${item.id}">削除</button>
+                </div>
+              </td>
+            `;
+          }
+          recordsTbody.appendChild(tr);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      // リアルタイムプレビュー更新
+      function updateDurationPreview() {
+        const calc = calculateMinutes(startTimeInput.value, endTimeInput.value);
+        if (!calc) {
+          durationPreviewEl.textContent = "--";
+          return;
+        }
+        const suffix = calc.overnight ? "（日またぎ計算）" : "";
+        durationPreviewEl.textContent = `${formatHoursDecimal(calc.minutes)} 時間（${formatHoursAndMinutes(calc.minutes)}）${suffix}`;
+      }
+
+      // イベントリスナー設定
+      startTimeInput.addEventListener("input", updateDurationPreview);
+      endTimeInput.addEventListener("input", updateDurationPreview);
+
+      maxHoursInput.addEventListener("change", () => {
+        const val = parseFloat(maxHoursInput.value);
+        if (!isNaN(val) && val > 0) {
+          maxHours = val;
+          saveData();
+          render();
+          showToast(`MAX目安時間を ${maxHours}時間 に更新しました`);
+        } else {
+          maxHoursInput.value = maxHours;
+        }
+      });
+
+      // 使用時間の追加
+      usageForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = usageDateInput.value;
+        const startTime = startTimeInput.value;
+        const endTime = endTimeInput.value;
+
+        if (!date || !startTime || !endTime) return;
+
+        records.push({
+          id: generateId(),
+          type: "usage",
+          date,
+          startTime,
+          endTime,
+          createdAt: Date.now()
+        });
+
+        saveData();
+        render();
+        startTimeInput.value = "";
+        endTimeInput.value = "";
+        updateDurationPreview();
+        showToast("使用記録を追加しました");
+      });
+
+      // 給油の追加
+      refillForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = refillDateInput.value;
+        const memo = refillMemoInput.value.trim();
+
+        if (!date) return;
+
+        records.push({
+          id: generateId(),
+          type: "refill",
+          date,
+          memo,
+          createdAt: Date.now()
+        });
+
+        saveData();
+        render();
+        refillMemoInput.value = "";
+        showToast("給油を登録し、のべ使用時間をリセットしました");
+      });
+
+      // テーブル内の編集・削除クリック
+      recordsTbody.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const target = records.find((r) => r.id === id);
+        if (!target) return;
+
+        if (action === "delete") {
+          openConfirm(
+            "記録の削除",
+            `${target.date.replace(/-/g, "/")} の${target.type === "refill" ? "給油記録" : "使用記録"}を削除しますか？累計時間は自動的に再計算されます。`,
+            () => {
+              records = records.filter((r) => r.id !== id);
+              saveData();
+              render();
+              showToast("記録を削除しました");
+            }
+          );
+        } else if (action === "edit") {
+          editIdInput.value = target.id;
+          editTypeInput.value = target.type;
+          editDateInput.value = target.date;
+
+          if (target.type === "refill") {
+            editModalTitle.textContent = "給油記録の編集";
+            editUsageFields.style.display = "none";
+            editRefillFields.style.display = "block";
+            editMemoInput.value = target.memo || "";
+          } else {
+            editModalTitle.textContent = "使用記録の編集";
+            editUsageFields.style.display = "block";
+            editRefillFields.style.display = "none";
+            editStartTimeInput.value = target.startTime;
+            editEndTimeInput.value = target.endTime;
+          }
+          editModal.classList.add("open");
+        }
+      });
+
+      // 編集モーダル保存
+      editForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = editIdInput.value;
+        const type = editTypeInput.value;
+        const date = editDateInput.value;
+        const idx = records.findIndex((r) => r.id === id);
+        if (idx === -1) return;
+
+        if (type === "refill") {
+          records[idx] = {
+            ...records[idx],
+            date,
+            memo: editMemoInput.value.trim()
+          };
+        } else {
+          if (!editStartTimeInput.value || !editEndTimeInput.value) return;
+          records[idx] = {
+            ...records[idx],
+            date,
+            startTime: editStartTimeInput.value,
+            endTime: editEndTimeInput.value
+          };
+        }
+
+        saveData();
+        render();
+        editModal.classList.remove("open");
+        showToast("記録を更新しました");
+      });
+
+      cancelEditBtn.addEventListener("click", () => {
+        editModal.classList.remove("open");
+      });
+
+      // 確認モーダル制御
+      confirmCancelBtn.addEventListener("click", closeConfirm);
+      confirmOkBtn.addEventListener("click", () => {
+        if (typeof pendingConfirmCallback === "function") {
+          pendingConfirmCallback();
+        }
+        closeConfirm();
+      });
+
+      // データ全消去
+      clearAllBtn.addEventListener("click", () => {
+        openConfirm(
+          "全データの消去",
+          "すべての使用記録・給油履歴を完全に消去し、空の状態に初期化します。よろしいですか？",
+          () => {
+            records = [];
+            localStorage.removeItem(STORAGE_KEY_RECORDS);
+            render();
+            showToast("すべてのデータを消去しました");
+          }
+        );
+      });
+
+      // CSV出力（スプレッドシート互換 BOM付きUTF-8）
+      exportCsvBtn.addEventListener("click", () => {
+        const { items } = computeTimeline();
+        if (items.length === 0) {
+          showToast("出力するデータがありません");
+          return;
+        }
+
+        const header = ["日付", "種別", "点火時刻", "消火時刻", "使用時間(時間)", "のべ使用時間(時間)", "メモ"];
+        const rows = items.map((item) => {
+          if (item.type === "refill") {
+            return [
+              item.date,
+              "給油(リセット)",
+              "",
+              "",
+              "0.00",
+              "0.00",
+              `"${(item.memo || "").replace(/"/g, '""')}"`
+            ].join(",");
+          } else {
+            return [
+              item.date,
+              "使用",
+              item.startTime,
+              item.endTime,
+              formatHoursDecimal(item.durationMinutes),
+              (item.cumulativeMinutes / 60).toFixed(2),
+              item.overnight ? '"日またぎ"' : '""'
+            ].join(",");
+          }
+        });
+
+        const csvContent = "\uFEFF" + [header.join(","), ...rows].join("\r\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `kerosene_log_${getTodayString()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("CSVファイルをダウンロードしました");
+      });
+
+      // サンプル読込
+      loadSampleBtn.addEventListener("click", () => {
+        const executeSample = () => {
+          const now = Date.now();
+          records = [
+            { id: generateId(), type: "refill", date: "2026-11-20", memo: "18Lポリタンク満タン", createdAt: now - 5000 },
+            { id: generateId(), type: "usage", date: "2026-11-20", startTime: "18:00", endTime: "23:30", createdAt: now - 4000 },
+            { id: generateId(), type: "usage", date: "2026-11-21", startTime: "06:30", endTime: "09:00", createdAt: now - 3000 },
+            { id: generateId(), type: "usage", date: "2026-11-21", startTime: "17:30", endTime: "01:00", createdAt: now - 2000 },
+            { id: generateId(), type: "usage", date: "2026-11-22", startTime: "07:00", endTime: "11:30", createdAt: now - 1000 }
+          ];
+          saveData();
+          render();
+          showToast("テスト用サンプルデータを読み込みました");
+        };
+
+        if (records.length > 0) {
+          openConfirm(
+            "サンプルデータの読込",
+            "現在のデータを上書きしてテスト用のサンプルデータを読み込みますか？",
+            executeSample
+          );
+        } else {
+          executeSample();
+        }
+      });
+
+      // 初期化
+      function init() {
+        const today = getTodayString();
+        usageDateInput.value = today;
+        refillDateInput.value = today;
+        loadData();
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
